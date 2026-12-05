@@ -1,0 +1,137 @@
+{% extends "layouts.admin" %}
+
+{% block content %}
+<div class="rm-page-head">
+  <div>
+    <nav class="rm-breadcrumb"><a href="/admin">Dashboard</a><span>Users</span></nav>
+    <h1>Users</h1>
+    <p>Manage accounts, roles and access across your workspace.</p>
+  </div>
+  <div class="rm-row">
+    {% if can["users.export"] %}<a class="rm-btn" href="/admin/users/export?q={{ filters.q or '' | urlencode }}{% if filters.status %}&status={{ filters.status }}{% endif %}{% if filters.role %}&role={{ filters.role }}{% endif %}"><svg class="rm-icon"><use href="#i-download"/></svg>Export CSV</a>{% endif %}
+    {% if can["users.create"] %}<a class="rm-btn rm-btn--primary" href="/admin/users/create"><svg class="rm-icon"><use href="#i-plus"/></svg>Add user</a>{% endif %}
+  </div>
+</div>
+
+<div class="rm-grid rm-grid--4" style="margin-bottom: 20px">
+  {%- for s in [["Total users", stats.total, "users", "pink"], ["Active", stats.active, "activity", "green"], ["Invited or pending", stats.pending, "mail", "orange"], ["Suspended", stats.suspended, "lock", "red"]] %}
+  <div class="rm-card rm-stat-card">
+    <div class="rm-stat-card__top">
+      <span class="rm-icon-tile rm-tone-{{ s[3] }}"><svg class="rm-icon"><use href="#i-{{ s[2] }}"/></svg></span>
+      <span class="rm-stat-card__label">{{ s[0] }}</span>
+    </div>
+    <div class="rm-stat-card__body"><div class="rm-stat-card__value">{{ s[1] }}</div></div>
+  </div>
+  {%- endfor %}
+</div>
+
+{%- set base = "/admin/users" %}
+<div class="rm-card rm-card--flush">
+  <form class="rm-toolbar" method="get" action="{{ base }}">
+    <label class="rm-input-group rm-search">
+      <svg class="rm-icon"><use href="#i-search"/></svg>
+      <input class="rm-input" type="search" name="q" value="{{ filters.q or '' }}" placeholder="Search name or email…" aria-label="Search users">
+    </label>
+    {% if filters.status %}<input type="hidden" name="status" value="{{ filters.status }}">{% endif %}
+    <div class="rm-tabs" data-rm-tabs>
+      <a class="rm-tab{% if not filters.status %} is-active{% endif %}" href="{{ base }}?q={{ filters.q or '' | urlencode }}{% if filters.role %}&role={{ filters.role }}{% endif %}" style="display: inline-grid; place-items: center">All</a>
+      {%- for s in statuses %}
+      <a class="rm-tab{% if filters.status == s.value %} is-active{% endif %}" href="{{ base }}?status={{ s.value }}&q={{ filters.q or '' | urlencode }}{% if filters.role %}&role={{ filters.role }}{% endif %}" style="display: inline-grid; place-items: center">{{ s.label }}</a>
+      {%- endfor %}
+    </div>
+    <div class="rm-grow"></div>
+    {% if can["users.delete"] %}
+    <div class="rm-bulkbar" data-rm-bulkbar>
+      <span><strong data-rm-bulk-count>0</strong> selected</span>
+      <button class="rm-btn rm-btn--sm rm-btn--danger" type="button" data-rm-modal-open="confirm-bulk"><svg class="rm-icon rm-icon--sm"><use href="#i-trash"/></svg>Delete</button>
+    </div>
+    {% endif %}
+    <select class="rm-select rm-select--sm" name="role" style="width: 160px" aria-label="Filter by role" onchange="this.form.submit()">
+      <option value="">All roles</option>
+      {%- for r in filter_roles %}<option value="{{ r.value }}"{% if filters.role == r.value %} selected{% endif %}>{{ r.label }}</option>{% endfor %}
+    </select>
+  </form>
+
+  {% if users.data %}
+  <div class="rm-table-wrap">
+    <table class="rm-table">
+      <thead>
+        <tr>
+          <th style="width: 44px">{% if can["users.delete"] %}<label class="rm-check"><input type="checkbox" data-rm-check-all aria-label="Select all on this page"></label>{% endif %}</th>
+          <th>User</th><th>Role</th><th class="rm-hide-sm">Team</th><th>Status</th><th class="rm-hide-sm">Joined</th><th class="rm-text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {%- for u in users.data %}
+        {%- set managed = me.system or not u.system %}
+        {%- set is_me = u.id == me.id %}
+        <tr>
+          <td>{% if can["users.delete"] and managed and not is_me %}<label class="rm-check"><input type="checkbox" name="ids[]" value="{{ u.id }}" form="bulk-form" data-rm-check aria-label="Select {{ u.name }}"></label>{% endif %}</td>
+          <td>
+            <div class="rm-cell-user">
+              <span class="rm-avatar rm-tone-{{ ['pink', 'violet', 'orange', 'indigo', 'green', 'mix'][u.id % 6] }}">{{ u.initials }}</span>
+              <div>{{ u.name }}{% if u.two_factor %} <svg class="rm-icon rm-icon--sm" style="display: inline; vertical-align: -2px; color: var(--rm-green)" aria-label="Two-factor on"><use href="#i-shield"/></svg>{% endif %}{% if is_me %} <span class="rm-badge rm-badge--soft rm-tone-gray" style="font-size: 11px">You</span>{% endif %}<small>{{ u.email }}</small></div>
+            </div>
+          </td>
+          <td><span class="rm-badge rm-badge--soft rm-tone-{{ u.role_tone }}">{{ u.role_label }}</span></td>
+          <td class="rm-muted rm-hide-sm">{{ u.team or "—" }}</td>
+          <td><span class="rm-badge rm-badge--soft rm-badge--dot rm-tone-{{ u.tone }}">{{ u.status_label }}</span></td>
+          <td class="rm-muted rm-hide-sm">{{ u.joined }}</td>
+          <td class="rm-cell-actions">
+            {% if can["users.update"] and managed %}<a class="rm-icon-btn rm-icon-btn--sm" href="{{ base }}/{{ u.id }}/edit" aria-label="Edit {{ u.name }}"><svg class="rm-icon rm-icon--sm"><use href="#i-edit"/></svg></a>{% endif %}
+            {% if can["users.delete"] and managed and not is_me %}<button class="rm-icon-btn rm-icon-btn--sm" type="button" data-rm-modal-open="confirm-delete" data-rm-modal-action="{{ base }}/{{ u.id }}" data-rm-modal-text="{{ u.name }}" aria-label="Delete {{ u.name }}"><svg class="rm-icon rm-icon--sm"><use href="#i-trash"/></svg></button>{% endif %}
+          </td>
+        </tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="rm-table-foot">
+    <span>Showing {{ users.from }}–{{ users.to }} of {{ users.total }}</span>
+    {% if users.last_page > 1 %}
+    <nav class="rm-pagination" aria-label="Pagination">
+      {%- for link in users.links %}
+        {%- if link.url %}<a href="{{ link.url }}"{% if link.active %} class="is-active" aria-current="page"{% endif %}>{{ link.label | safe }}</a>
+        {%- else %}<a aria-disabled="true" style="opacity: .4; pointer-events: none">{{ link.label | safe }}</a>{% endif %}
+      {%- endfor %}
+    </nav>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="rm-empty">
+    <span class="rm-icon-tile rm-tone-gray"><svg class="rm-icon rm-icon--lg"><use href="#i-users"/></svg></span>
+    <strong style="color: var(--rm-text)">No users found</strong>
+    <span>{% if filters.q or filters.status or filters.role %}Try a different search or clear the filters.{% else %}Add your first user to get started.{% endif %}</span>
+    {% if filters.q or filters.status or filters.role %}<a class="rm-btn rm-btn--sm" href="{{ base }}">Clear filters</a>{% else %}<a class="rm-btn rm-btn--primary rm-btn--sm" href="{{ base }}/create">Add user</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<form id="bulk-form" method="post" action="{{ base }}/bulk-destroy" hidden>{{ csrf_field() }}</form>
+
+<div class="rm-modal" id="confirm-delete" role="dialog" aria-modal="true" aria-labelledby="confirm-delete-title">
+  <form class="rm-modal__dialog rm-glass" method="post" action="">
+    {{ csrf_field() }}
+    <input type="hidden" name="_method" value="DELETE">
+    <span class="rm-icon-tile rm-tone-red" style="width: 48px; height: 48px; margin-bottom: 18px"><svg class="rm-icon"><use href="#i-trash"/></svg></span>
+    <h3 id="confirm-delete-title">Delete <span data-rm-modal-text>this user</span>?</h3>
+    <p>Their account and sessions are removed at once. This can't be undone.</p>
+    <div class="rm-form-actions" style="margin-top: 22px">
+      <button class="rm-btn rm-btn--ghost" type="button" data-rm-modal-close>Cancel</button>
+      <button class="rm-btn rm-btn--danger" type="submit">Delete user</button>
+    </div>
+  </form>
+</div>
+
+<div class="rm-modal" id="confirm-bulk" role="dialog" aria-modal="true" aria-labelledby="confirm-bulk-title">
+  <div class="rm-modal__dialog rm-glass">
+    <span class="rm-icon-tile rm-tone-red" style="width: 48px; height: 48px; margin-bottom: 18px"><svg class="rm-icon"><use href="#i-trash"/></svg></span>
+    <h3 id="confirm-bulk-title">Delete the selected users?</h3>
+    <p>Every selected account is removed at once. This can't be undone.</p>
+    <div class="rm-form-actions" style="margin-top: 22px">
+      <button class="rm-btn rm-btn--ghost" type="button" data-rm-modal-close>Cancel</button>
+      <button class="rm-btn rm-btn--danger" type="submit" form="bulk-form">Delete users</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

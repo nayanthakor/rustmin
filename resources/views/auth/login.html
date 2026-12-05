@@ -1,0 +1,30 @@
+{% extends "layouts.auth" %}
+
+{% block content %}
+<main class="rm-auth__card rm-glass">
+  {% include "partials.brand" %}
+  <h1>Welcome back</h1>
+  <p>Sign in to your admin workspace</p>
+  {% if session("error") or session("status") %}
+  <div class="rm-alert" style="--_c: var({{ '--rm-red' if session('error') else '--rm-green' }}); margin-bottom: 18px">
+    <svg class="rm-icon"><use href="#i-{{ 'alert' if session('error') else 'check' }}"/></svg>
+    <div>{{ session("error") or session("status") }}</div>
+  </div>
+  {% endif %}
+  <form class="rm-form" action="/login" method="post" novalidate>
+    {{ csrf_field() }}
+    <div class="rm-field">
+      <label class="rm-label" for="email">Email</label>
+      <div class="rm-input-group"><svg class="rm-icon"><use href="#i-mail"/></svg><input class="rm-input{% if error('email') %} is-invalid{% endif %}" id="email" name="email" type="email" value="{{ old('email', '') }}" placeholder="you@company.com" autocomplete="email" autofocus></div>
+      {% if error('email') %}<span class="rm-error">{{ error('email') }}</span>{% endif %}
+    </div>
+    <div class="rm-field">
+      <div class="rm-row rm-between"><label class="rm-label" for="password">Password</label></div>
+      <div class="rm-input-group"><svg class="rm-icon"><use href="#i-lock"/></svg><input class="rm-input{% if error('password') %} is-invalid{% endif %}" id="password" name="password" type="password" placeholder="••••••••" autocomplete="current-password"></div>
+      {% if error('password') %}<span class="rm-error">{{ error('password') }}</span>{% endif %}
+    </div>
+    <label class="rm-check"><input type="checkbox" name="remember" value="on"{% if old('remember', '') %} checked{% endif %}> Keep me signed in</label>
+    <button class="rm-btn rm-btn--primary rm-btn--lg rm-btn--block" type="submit">Sign in</button>
+  </form>
+</main>
+{% endblock %}

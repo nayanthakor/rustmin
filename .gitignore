@@ -1,0 +1,5 @@
+/target
+.env
+/storage/logs/*
+!/storage/logs/.gitkeep
+/storage/app/*.sqlite*

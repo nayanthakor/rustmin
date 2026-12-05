@@ -1,0 +1,51 @@
+{#- Primary navigation. `active` (set by the handler) marks the current item; `perm` hides an
+    item from users whose role lacks that permission (`can` is shared by access::share). -#}
+{%- set sections = [
+  {"title": "Overview", "items": [
+    {"key": "dashboard",  "label": "Dashboard",            "href": "/admin",            "icon": "dashboard", "perm": "dashboard.view"},
+  ]},
+  {"title": "Management", "items": [
+    {"key": "users",      "label": "Users",                "href": "/admin/users",      "icon": "users", "badge": nav_counts.users, "perm": "users.view"},
+    {"key": "roles",      "label": "Roles & permissions",  "href": "/admin/roles",      "icon": "shield", "perm": "roles.view"},
+    {"key": "activity",   "label": "Activity log",         "href": "/admin/activity",   "icon": "activity", "perm": "activity.view"},
+  ]},
+  {"title": "System", "items": [
+    {"key": "settings",   "label": "Settings",             "href": "/admin/settings",   "icon": "settings", "perm": "settings.view"},
+    {"key": "components", "label": "UI components",        "href": "/admin/components", "icon": "components"},
+  ]},
+] -%}
+<aside class="rm-sidebar" id="rm-sidebar" aria-label="Main navigation">
+  <div class="rm-sidebar__head">
+    {% include "partials.brand" %}
+    <button class="rm-icon-btn rm-icon-btn--sm rm-icon-btn--plain rm-sidebar-collapse" type="button" data-rm-sidebar-collapse aria-label="Collapse sidebar" aria-expanded="true">
+      <svg class="rm-icon"><use href="#i-sidebar"/></svg>
+    </button>
+  </div>
+  <nav class="rm-sidebar__nav">
+    {%- for section in sections %}
+    {%- set shown = namespace(n=0) %}
+    {%- for item in section["items"] %}{% if not item.perm or can[item.perm] %}{% set shown.n = shown.n + 1 %}{% endif %}{% endfor %}
+    {%- if shown.n %}
+    <div class="rm-nav-section">{{ section.title }}</div>
+    {%- endif %}
+    {%- for item in section["items"] if not item.perm or can[item.perm] %}
+    <a class="rm-nav-item{% if active == item.key %} is-active{% endif %}" href="{{ item.href }}" data-tip="{{ item.label }}"{% if active == item.key %} aria-current="page"{% endif %}>
+      <svg class="rm-icon"><use href="#i-{{ item.icon }}"/></svg>
+      <span class="rm-nav-item__label">{{ item.label }}</span>
+      {%- if item.badge %}<span class="rm-badge rm-badge--soft rm-tone-pink rm-nav-item__badge">{{ item.badge }}</span>{% endif %}
+    </a>
+    {%- endfor %}
+    {%- endfor %}
+  </nav>
+  <div class="rm-sidebar__foot">
+    <div class="rm-sidebar__card">
+      <strong>Storage</strong>
+      46 GB of 100 GB used
+      <div class="rm-progress rm-progress--sm rm-tone-pink"><div class="rm-progress__bar" style="--_pct: 46%"></div></div>
+    </div>
+    <a class="rm-nav-item" href="#" data-tip="Help & docs" style="margin-top: 8px">
+      <svg class="rm-icon"><use href="#i-help"/></svg><span class="rm-nav-item__label">Help &amp; docs</span>
+    </a>
+  </div>
+</aside>
+<div class="rm-backdrop" aria-hidden="true"></div>

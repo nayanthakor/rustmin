@@ -1,0 +1,108 @@
+{% extends "layouts.admin" %}
+
+{% block content %}
+<div class="rm-page-head">
+  <div>
+    <nav class="rm-breadcrumb"><a href="/admin">Dashboard</a><span>Roles &amp; permissions</span></nav>
+    <h1>Roles &amp; permissions</h1>
+    <p>Each user has one role; a role is a set of permissions. Changes apply on the member's next request.</p>
+  </div>
+  {% if can["roles.create"] %}
+  <a class="rm-btn rm-btn--primary" href="/admin/roles/create"><svg class="rm-icon"><use href="#i-plus"/></svg>New role</a>
+  {% endif %}
+</div>
+
+{% if (new_permissions or stale_permissions) and can["roles.update"] %}
+<div class="rm-alert rm-detect" style="--_c: var(--rm-violet); margin-bottom: 20px">
+  <svg class="rm-icon"><use href="#i-info"/></svg>
+  <div class="rm-grow">
+    {% if new_permissions %}
+    <strong>{{ new_permissions | length }} new permission{{ "s" if new_permissions | length != 1 }} detected from routes</strong>
+    <span>{% for k in new_permissions %}<code class="rm-matrix__key" style="margin: 0 4px 0 0">{{ k }}</code>{% endfor %}
+      Only administrators have {{ "them" if new_permissions | length != 1 else "it" }} until you grant {{ "them" if new_permissions | length != 1 else "it" }} to a role.</span>
+    {% endif %}
+    {% if stale_permissions %}
+    <strong{% if new_permissions %} style="margin-top: 8px"{% endif %}>{{ stale_permissions | length }} permission{{ "s" if stale_permissions | length != 1 }} no longer match a route</strong>
+    <span>{% for k in stale_permissions %}<code class="rm-matrix__key" style="margin: 0 4px 0 0; text-decoration: line-through">{{ k }}</code>{% endfor %}
+      They grant nothing; reviewing removes them from roles.</span>
+    {% endif %}
+  </div>
+  <form method="post" action="/admin/roles/review">{{ csrf_field() }}<button class="rm-btn rm-btn--sm" type="submit"><svg class="rm-icon rm-icon--sm"><use href="#i-check"/></svg>Mark as reviewed</button></form>
+</div>
+{% endif %}
+
+<section class="rm-grid rm-grid--3" aria-label="Roles">
+  {%- for r in roles %}
+  <article class="rm-card rm-stack rm-role-card" style="gap: 16px">
+    <div class="rm-row rm-between">
+      <span class="rm-icon-tile rm-tone-{{ r.tone }}"><svg class="rm-icon"><use href="#i-shield"/></svg></span>
+      <div class="rm-row" style="gap: 6px">
+        {% if r.system %}<span class="rm-badge rm-badge--soft rm-tone-{{ r.tone }}">System</span>{% endif %}
+        <span class="rm-badge rm-badge--soft rm-tone-gray">{{ r.members }} member{{ "s" if r.members != 1 }}</span>
+      </div>
+    </div>
+    <div>
+      <div class="rm-card__title">{{ r.name }}</div>
+      <div class="rm-card__sub">{{ r.description or "No description" }}</div>
+    </div>
+    <div>
+      <div class="rm-row rm-between" style="font-size: 12.5px; color: var(--rm-muted); margin-bottom: 6px">
+        <span>Permissions</span><span>{{ r.granted }} / {{ total_permissions }}</span>
+      </div>
+      <div class="rm-progress rm-progress--sm rm-tone-{{ r.tone }}"><div class="rm-progress__bar" style="--_pct: {{ (r.granted * 100 / total_permissions) | round }}%"></div></div>
+    </div>
+    <div class="rm-row rm-between" style="margin-top: auto">
+      <div class="rm-avatar-stack">
+        {%- for f in r.faces %}<span class="rm-avatar rm-avatar--sm rm-tone-{{ r.tone }}" title="{{ f.name }}">{{ f.initials }}</span>{% endfor %}
+        {%- if r.members > 4 %}<span class="rm-avatar rm-avatar--sm rm-tone-gray">+{{ r.members - 4 }}</span>{% endif %}
+      </div>
+      <div class="rm-row" style="gap: 6px">
+        {% if can["users.view"] and r.members %}<a class="rm-icon-btn rm-icon-btn--sm" href="/admin/users?role={{ r.id }}" aria-label="View members of {{ r.name }}" data-tip="Members"><svg class="rm-icon rm-icon--sm"><use href="#i-users"/></svg></a>{% endif %}
+        {% if can["roles.create"] and not r.system %}<a class="rm-icon-btn rm-icon-btn--sm" href="/admin/roles/create?from={{ r.id }}" aria-label="Duplicate {{ r.name }}"><svg class="rm-icon rm-icon--sm"><use href="#i-copy"/></svg></a>{% endif %}
+        {% if can["roles.update"] and r.editable %}<a class="rm-icon-btn rm-icon-btn--sm" href="/admin/roles/{{ r.id }}/edit" aria-label="Edit {{ r.name }}"><svg class="rm-icon rm-icon--sm"><use href="#i-edit"/></svg></a>{% endif %}
+        {% if can["roles.delete"] and r.deletable %}<button class="rm-icon-btn rm-icon-btn--sm" type="button" data-rm-modal-open="confirm-delete" data-rm-modal-action="/admin/roles/{{ r.id }}" data-rm-modal-text="{{ r.name }}" aria-label="Delete {{ r.name }}"><svg class="rm-icon rm-icon--sm"><use href="#i-trash"/></svg></button>{% endif %}
+      </div>
+    </div>
+  </article>
+  {%- endfor %}
+</section>
+
+<article class="rm-card rm-card--flush rm-section" id="matrix">
+  <div class="rm-card__head" style="padding: 20px 20px 0">
+    <div><div class="rm-card__title">Permission matrix</div><div class="rm-card__sub">Detected from the app's routes — a new route adds its permission here automatically. Edit a role to change it.</div></div>
+  </div>
+  <div class="rm-table-wrap" style="margin-top: 14px">
+    <table class="rm-table rm-matrix">
+      <thead><tr><th>Permission</th>{% for r in roles %}<th><span class="rm-badge rm-badge--soft rm-badge--dot rm-tone-{{ r.tone }}">{{ r.name }}</span></th>{% endfor %}</tr></thead>
+      <tbody>
+        {%- for g in matrix %}
+        <tr class="rm-matrix__group"><td colspan="{{ roles | length + 1 }}"><svg class="rm-icon rm-icon--sm"><use href="#i-{{ g.icon }}"/></svg>{{ g.label }}</td></tr>
+        {%- for p in g.rows %}
+        <tr>
+          <td title="{{ p.routes | join('\n') }}"><span class="rm-matrix__perm">{{ p.label }}</span><code class="rm-matrix__key">{{ p.key }}</code>{% if p.new %} <span class="rm-badge rm-badge--soft rm-tone-violet" style="margin-left: 6px">New</span>{% endif %}</td>
+          {%- for granted in p.grants %}
+          <td>{% if granted %}<span class="rm-grant is-on" role="img" aria-label="Granted"><svg class="rm-icon"><use href="#i-check"/></svg></span>{% else %}<span class="rm-grant" role="img" aria-label="Not granted"></span>{% endif %}</td>
+          {%- endfor %}
+        </tr>
+        {%- endfor %}
+        {%- endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="rm-table-foot"><span>The system role always has every permission, including ones from routes added later. Hover a permission to see its routes.</span></div>
+</article>
+
+<div class="rm-modal" id="confirm-delete" role="dialog" aria-modal="true" aria-labelledby="confirm-delete-title">
+  <form class="rm-modal__dialog rm-glass" method="post" action="">
+    {{ csrf_field() }}
+    <input type="hidden" name="_method" value="DELETE">
+    <span class="rm-icon-tile rm-tone-red" style="width: 48px; height: 48px; margin-bottom: 18px"><svg class="rm-icon"><use href="#i-trash"/></svg></span>
+    <h3 id="confirm-delete-title">Delete the <span data-rm-modal-text>role</span> role?</h3>
+    <p>Roles with members can't be deleted; move the members to another role first.</p>
+    <div class="rm-form-actions" style="margin-top: 22px">
+      <button class="rm-btn rm-btn--ghost" type="button" data-rm-modal-close>Cancel</button>
+      <button class="rm-btn rm-btn--danger" type="submit">Delete role</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

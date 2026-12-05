@@ -1,0 +1,153 @@
+{% extends "layouts.admin" %}
+
+{% block content %}
+<div class="rm-page-head">
+  <div>
+    <h1>Dashboard</h1>
+    <p>Welcome back, {{ me.first_name }}. Here's what's happening across your workspace.</p>
+  </div>
+  <div class="rm-row rm-wrap">
+    <select class="rm-select rm-select--sm" style="width: 170px" aria-label="Date range">
+      <option>Last 7 days</option><option selected>Last 30 days</option><option>Last 12 months</option>
+    </select>
+    <button class="rm-btn rm-btn--sm" type="button" data-rm-toast="Report export started" data-rm-toast-tone="info">
+      <svg class="rm-icon rm-icon--sm"><use href="#i-download"/></svg>Export
+    </button>
+    <a class="rm-btn rm-btn--primary rm-btn--sm" href="/admin/users/create"><svg class="rm-icon rm-icon--sm"><use href="#i-plus"/></svg>Add user</a>
+  </div>
+</div>
+
+{# KPIs #}
+<section class="rm-grid rm-grid--4" aria-label="Key metrics">
+  {%- for s in stats %}
+  <article class="rm-card rm-stat-card">
+    <div class="rm-stat-card__top">
+      <span class="rm-icon-tile rm-tone-{{ s.tone }}"><svg class="rm-icon"><use href="#i-{{ s.icon }}"/></svg></span>
+      <span class="rm-stat-card__label">{{ s.label }}</span>
+    </div>
+    <div class="rm-stat-card__body">
+      <div class="rm-stat-card__value">{{ s.value }}</div>
+      <span class="rm-tone-{{ s.tone }}" data-rm-spark="{{ s.spark }}"></span>
+    </div>
+    <div class="rm-stat-card__foot">
+      <span class="rm-delta{% if not s.up %} rm-delta--down{% endif %}">{{ s.delta }}</span> vs last month
+    </div>
+  </article>
+  {%- endfor %}
+</section>
+
+{# Revenue + traffic #}
+<section class="rm-grid rm-grid--main rm-section">
+  <article class="rm-card rm-card--chart">
+    <div class="rm-card__head">
+      <div>
+        <div class="rm-card__title">Revenue overview</div>
+        <div class="rm-legend-inline" style="margin-top: 6px">
+          <span><i class="rm-swatch rm-swatch--line rm-tone-pink"></i>This period</span>
+          <span><i class="rm-swatch rm-swatch--dashed rm-tone-violet"></i>Previous period</span>
+        </div>
+      </div>
+      <div class="rm-tabs" data-rm-tabs>
+        <button class="rm-tab" type="button" data-rm-chart-range="7d">7D</button>
+        <button class="rm-tab is-active" type="button" data-rm-chart-range="30d">30D</button>
+        <button class="rm-tab" type="button" data-rm-chart-range="12m">12M</button>
+      </div>
+    </div>
+    <div class="rm-chart" data-rm-chart>
+      <script type="application/json">{{ revenue | tojson }}</script>
+    </div>
+  </article>
+
+  <article class="rm-card">
+    <div class="rm-card__head">
+      <div><div class="rm-card__title">Traffic sources</div><div class="rm-card__sub">Last 30 days</div></div>
+      <button class="rm-icon-btn rm-icon-btn--sm rm-icon-btn--plain" type="button" aria-label="More options"><svg class="rm-icon"><use href="#i-more"/></svg></button>
+    </div>
+    <div class="rm-donut" data-rm-donut>
+      <script type="application/json">{{ traffic | tojson }}</script>
+    </div>
+    <ul class="rm-legend">
+      {%- for t in traffic["items"] %}
+      <li>
+        <span class="rm-swatch" style="--_c: {{ t.color }}"></span>
+        <span>{{ t.label }}</span>
+        <strong>{{ t.display }}</strong>
+        <small>{{ t.share }}%</small>
+      </li>
+      {%- endfor %}
+    </ul>
+  </article>
+</section>
+
+{# Orders + activity #}
+<section class="rm-grid rm-grid--main rm-section">
+  <article class="rm-card rm-card--flush">
+    <div class="rm-card__head">
+      <div><div class="rm-card__title">Recent orders</div><div class="rm-card__sub">The latest transactions</div></div>
+      <a class="rm-btn rm-btn--sm" href="#">View all <svg class="rm-icon rm-icon--sm"><use href="#i-chevron"/></svg></a>
+    </div>
+    <div class="rm-table-wrap">
+      <table class="rm-table">
+        <thead><tr><th>Order</th><th>Customer</th><th>Date</th><th class="rm-text-right">Amount</th><th>Status</th></tr></thead>
+        <tbody>
+          {%- for o in orders %}
+          <tr>
+            <td class="rm-mono">{{ o.id }}</td>
+            <td><div class="rm-cell-user"><span class="rm-avatar rm-avatar--sm rm-tone-{{ ['violet', 'orange', 'indigo', 'pink', 'mix', 'green'][loop.index0 % 6] }}">{{ o.initials }}</span>{{ o.customer }}</div></td>
+            <td class="rm-muted">{{ o.date }}</td>
+            <td class="rm-text-right rm-num">{{ o.amount }}</td>
+            <td><span class="rm-badge rm-badge--soft rm-badge--dot rm-tone-{{ o.tone }}">{{ o.status }}</span></td>
+          </tr>
+          {%- endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="rm-card">
+    <div class="rm-card__head">
+      <div><div class="rm-card__title">Recent activity</div><div class="rm-card__sub">Across all modules</div></div>
+      <a class="rm-link" href="/admin/activity" style="font-size: 13px">View log</a>
+    </div>
+    <ul class="rm-feed">
+      {%- for a in activity %}
+      <li>
+        <span class="rm-icon-tile rm-tone-{{ a.tone }}"><svg class="rm-icon"><use href="#i-{{ a.icon }}"/></svg></span>
+        <div class="rm-feed__body"><strong>{{ a.who }}</strong> {{ a.what }}<time>{{ a.when }}</time></div>
+      </li>
+      {%- endfor %}
+    </ul>
+  </article>
+</section>
+
+{# Products + health #}
+<section class="rm-grid rm-grid--2 rm-section">
+  <article class="rm-card">
+    <div class="rm-card__head">
+      <div><div class="rm-card__title">Top products</div><div class="rm-card__sub">By revenue this month</div></div>
+    </div>
+    <div class="rm-stack" style="gap: 18px">
+      {%- for p in products %}
+      <div class="rm-meter">
+        <div class="rm-meter__head"><span>{{ p.name }}</span><span>{{ p.sales }}</span></div>
+        <div class="rm-progress rm-tone-{{ p.tone }}"><div class="rm-progress__bar" style="--_pct: {{ p.pct }}%"></div></div>
+      </div>
+      {%- endfor %}
+    </div>
+  </article>
+  <article class="rm-card">
+    <div class="rm-card__head">
+      <div><div class="rm-card__title">System health</div><div class="rm-card__sub">Last 24 hours</div></div>
+      <span class="rm-badge rm-badge--soft rm-badge--dot rm-tone-green">All systems normal</span>
+    </div>
+    <div class="rm-stack" style="gap: 18px">
+      {%- for h in health %}
+      <div class="rm-meter">
+        <div class="rm-meter__head"><span>{{ h.label }}</span><span>{{ h.value }}</span></div>
+        <div class="rm-progress rm-tone-{{ h.tone }}"><div class="rm-progress__bar" style="--_pct: {{ h.pct }}%"></div></div>
+      </div>
+      {%- endfor %}
+    </div>
+  </article>
+</section>
+{% endblock %}
