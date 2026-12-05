@@ -28,6 +28,7 @@ Rust · Axum · Inertia · React · TypeScript · Vite · SQLite / PostgreSQL / 
 - [Roadmap](#roadmap)
 - [Contributing](#contributing)
 - [License](#license)
+- [Support Rustmin](#support-rustmin)
 
 ## Features
 
@@ -506,3 +507,19 @@ Ideas and pull requests are welcome.
 Rustmin is open-source software licensed under the [Apache License 2.0](LICENSE).
 
 Built on [Laravel for Rust](https://github.com/laravel/rust-framework). Rustmin is a community project and is not affiliated with or endorsed by Laravel.
+
+## Support Rustmin
+
+<div align="center">
+
+**Rustmin is free, and it always will be. ❤️**
+
+Every line of it was written in spare hours, out of love for Rust and for the people who build with it. If Rustmin saved you a week of setup, helped you ship something you're proud of, or simply made your day a little easier, a small donation would truly mean the world to me. It keeps this project alive, pays for the late nights, and tells me that this work matters to someone out there.
+
+Whatever you can give, thank you from the bottom of my heart. 💖
+
+<a href="https://razorpay.me/@nayankumarvitthalbhaithakor"><img src="https://img.shields.io/badge/Donate-Razorpay-ff4d8d?style=for-the-badge&logo=razorpay&logoColor=white" alt="Donate to Rustmin with Razorpay"></a>
+
+*Not able to donate? A ⭐ on GitHub or a mention to a friend helps just as much.*
+
+</div>
