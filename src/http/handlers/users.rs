@@ -13,10 +13,10 @@ use laravel::http::Response;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::invalid;
-use laravel::view::{View, view};
+use laravel::inertia::{self, Page};
 use serde_json::{Value, json};
 
-use super::{shell, with};
+use super::{toast, toast_error};
 use crate::access::Grants;
 use crate::models::{Role, Status, User};
 
@@ -134,16 +134,24 @@ fn row(user: &User, roles: &HashMap<i64, Role>) -> Value {
 }
 
 /// Select options. The system role is offered only to its own members.
-fn options(roles: &HashMap<i64, Role>, grants: &Grants) -> Value {
+fn options(roles: &HashMap<i64, Role>, grants: &Grants) -> serde_json::Map<String, Value> {
     let mut list: Vec<&Role> = roles.values().filter(|r| grants.system || !r.is_system).collect();
     list.sort_by_key(|r| r.id);
-    json!({
-        "roles": list.iter().map(|r| json!({ "value": r.id, "label": r.name, "system": r.is_system })).collect::<Vec<_>>(),
-        "statuses": Status::ALL.iter().map(|s| json!({ "value": s, "label": s.label() })).collect::<Vec<_>>(),
-    })
+    let mut map = serde_json::Map::new();
+    map.insert("roles".into(), list.iter().map(|r| json!({ "value": r.id, "label": r.name, "system": r.is_system })).collect());
+    map.insert("statuses".into(), Status::ALL.iter().map(|s| json!({ "value": s, "label": s.label() })).collect());
+    map
 }
 
-pub async fn index(me: Authenticated<User>, Query(filters): Query<Filters>) -> laravel::Result<View> {
+/// Page props plus the select options.
+fn with_options(mut data: Value, roles: &HashMap<i64, Role>, grants: &Grants) -> Value {
+    if let Value::Object(map) = &mut data {
+        map.extend(options(roles, grants));
+    }
+    data
+}
+
+pub async fn index(me: Authenticated<User>, Query(filters): Query<Filters>) -> laravel::Result<Page> {
     let grants = Grants::of(&me).await?;
     let roles = roles_by_id().await?;
 
@@ -169,15 +177,15 @@ pub async fn index(me: Authenticated<User>, Query(filters): Query<Filters>) -> l
         "filter_roles": all_roles.iter().map(|r| json!({ "value": r.id, "label": r.name })).collect::<Vec<_>>(),
         "filters": { "q": filters.q, "status": filters.status, "role": filters.role },
     });
-    Ok(view("admin.users.index", with(with(shell("users", "Users").await?, options(&roles, &grants)), data)))
+    Ok(inertia::render("Users/Index", with_options(data, &roles, &grants)))
 }
 
-pub async fn create(me: Authenticated<User>) -> laravel::Result<View> {
+pub async fn create(me: Authenticated<User>) -> laravel::Result<Page> {
     let grants = Grants::of(&me).await?;
     let roles = roles_by_id().await?;
     let default_role = roles.values().filter(|r| !r.is_system).map(|r| r.id).min();
-    let data = json!({ "user": null, "default_role": default_role, "action": "/admin/users", "method": "POST" });
-    Ok(view("admin.users.form", with(with(shell("users", "New user").await?, options(&roles, &grants)), data)))
+    let data = json!({ "user": null, "default_role": default_role, "is_self": false });
+    Ok(inertia::render("Users/Form", with_options(data, &roles, &grants)))
 }
 
 pub async fn store(me: Authenticated<User>, Valid(form): Valid<StoreUser>) -> laravel::Result<Redirect> {
@@ -186,20 +194,19 @@ pub async fn store(me: Authenticated<User>, Valid(form): Valid<StoreUser>) -> la
         invalid!(role_id => "Only administrators can grant the administrator role.");
     }
     let user = create!(User { ..form }).await?;
-    Ok(Redirect::to("/admin/users").with("status", format!("{} was added", user.name)))
+    toast(format!("{} was added", user.name))?;
+    Ok(Redirect::to("/admin/users"))
 }
 
-pub async fn edit(me: Authenticated<User>, user: User) -> laravel::Result<View> {
+pub async fn edit(me: Authenticated<User>, user: User) -> laravel::Result<Page> {
     let grants = Grants::of(&me).await?;
     let roles = roles_by_id().await?;
     laravel::abort_unless(grants.system || !is_system(&roles, user.role_id), 403)?;
     let data = json!({
         "user": row(&user, &roles),
         "is_self": user.id == me.id,
-        "action": format!("/admin/users/{}", user.id),
-        "method": "PUT",
     });
-    Ok(view("admin.users.form", with(with(shell("users", "Edit user").await?, options(&roles, &grants)), data)))
+    Ok(inertia::render("Users/Form", with_options(data, &roles, &grants)))
 }
 
 pub async fn update(me: Authenticated<User>, mut user: User, Valid(mut form): Valid<UpdateUser>) -> laravel::Result<Redirect> {
@@ -228,7 +235,8 @@ pub async fn update(me: Authenticated<User>, mut user: User, Valid(mut form): Va
     if let Some(password) = password {
         update!(user { password }).await?;
     }
-    Ok(Redirect::to("/admin/users").with("status", format!("{} was updated", user.name)))
+    toast(format!("{} was updated", user.name))?;
+    Ok(Redirect::to("/admin/users"))
 }
 
 pub async fn destroy(me: Authenticated<User>, user: User) -> laravel::Result<Redirect> {
@@ -236,16 +244,19 @@ pub async fn destroy(me: Authenticated<User>, user: User) -> laravel::Result<Red
     let roles = roles_by_id().await?;
     let back = Redirect::to("/admin/users");
     if user.id == me.id {
-        return Ok(back.with("error", "You can't delete your own account."));
+        toast_error("You can't delete your own account.")?;
+        return Ok(back);
     }
     laravel::abort_unless(grants.system || !is_system(&roles, user.role_id), 403)?;
     let admins = active_admins().await?;
     if admins.contains(&user.id) && admins.len() <= 1 {
-        return Ok(back.with("error", "At least one active administrator is required."));
+        toast_error("At least one active administrator is required.")?;
+        return Ok(back);
     }
     let name = user.name.clone();
     user.delete().await?;
-    Ok(back.with("status", format!("{name} was deleted")))
+    toast(format!("{name} was deleted"))?;
+    Ok(back)
 }
 
 pub async fn bulk_destroy(me: Authenticated<User>, Valid(form): Valid<BulkUsers>) -> laravel::Result<Redirect> {
@@ -255,19 +266,23 @@ pub async fn bulk_destroy(me: Authenticated<User>, Valid(form): Valid<BulkUsers>
 
     let targets = User::query().filter(User::id.is_in(form.ids)).get().await?;
     if targets.iter().any(|u| u.id == me.id) {
-        return Ok(back.with("error", "You can't delete your own account. Unselect it and try again."));
+        toast_error("You can't delete your own account. Unselect it and try again.")?;
+        return Ok(back);
     }
     if !grants.system && targets.iter().any(|u| is_system(&roles, u.role_id)) {
-        return Ok(back.with("error", "Only administrators can delete administrators."));
+        toast_error("Only administrators can delete administrators.")?;
+        return Ok(back);
     }
     let admins = active_admins().await?;
     if admins.iter().all(|id| targets.iter().any(|u| u.id == *id)) {
-        return Ok(back.with("error", "At least one active administrator is required."));
+        toast_error("At least one active administrator is required.")?;
+        return Ok(back);
     }
 
     let deleted = User::destroy(targets.iter().map(|u| u.id).collect::<Vec<_>>()).await?;
     let noun = if deleted == 1 { "user" } else { "users" };
-    Ok(back.with("status", format!("Deleted {deleted} {noun}")))
+    toast(format!("Deleted {deleted} {noun}"))?;
+    Ok(back)
 }
 
 /// CSV of the users matching the current filters. Needs `users.export` (detected from this

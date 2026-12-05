@@ -19,7 +19,7 @@ pub fn web(route: &mut Router) {
     route.redirect("/", "/admin");
 
     // Nested so `Authenticate` (guests -> /login) always runs before `access::share`.
-    route.middleware(Authenticate).group(|route| route.middleware(access::share).group(|route| {
+    route.middleware(Authenticate).group(|route| route.middleware(access::active).group(|route| {
         // Any signed-in user.
         route.post("/logout", auth::logout);
         route.get("/admin/components", pages::components);
@@ -49,4 +49,7 @@ pub fn web(route: &mut Router) {
             route.get("/admin/settings", settings::index);
         });
     }));
+
+    // Unmatched URLs render the Inertia `Error` page instead of the plain 404 view.
+    route.fallback(async || laravel::abort(404));
 }

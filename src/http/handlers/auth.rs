@@ -5,8 +5,7 @@ use laravel::hash::Password;
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::validation::invalid;
-use laravel::view::{View, view};
-use serde_json::json;
+use laravel::inertia::{self, Page};
 
 use super::dashboard;
 use crate::models::{Status, User};
@@ -24,8 +23,8 @@ pub struct Login {
 }
 
 #[laravel::auth::page(login)]
-pub async fn show() -> View {
-    view("auth.login", json!({ "page_title": "Sign in" }))
+pub async fn show() -> Page {
+    inertia::render("Auth/Login", ())
 }
 
 pub async fn login(auth: Auth<User>, form: Valid<Login>) -> laravel::Result<Redirect> {

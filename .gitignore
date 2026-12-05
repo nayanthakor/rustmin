@@ -3,3 +3,6 @@
 /storage/logs/*
 !/storage/logs/.gitkeep
 /storage/app/*.sqlite*
+/node_modules
+/public/build
+/public/hot

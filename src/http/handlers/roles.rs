@@ -15,10 +15,10 @@ use laravel::auth::Authenticated;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::invalid;
-use laravel::view::{View, view};
+use laravel::inertia::{self, Page};
 use serde_json::{Value, json};
 
-use super::{shell, with};
+use super::{toast, toast_error};
 use crate::access::{self, Grants, detection};
 use crate::models::{Role, User};
 
@@ -67,7 +67,7 @@ async fn members() -> laravel::Result<HashMap<i64, Vec<User>>> {
     Ok(map)
 }
 
-pub async fn index(me: Authenticated<User>) -> laravel::Result<View> {
+pub async fn index(me: Authenticated<User>) -> laravel::Result<Page> {
     let grants = Grants::of(&me).await?;
     let roles = Role::query().order_by(Role::id).get().await?;
     let members = members().await?;
@@ -120,7 +120,7 @@ pub async fn index(me: Authenticated<User>) -> laravel::Result<View> {
         "new_permissions": found.new,
         "stale_permissions": found.stale,
     });
-    Ok(view("admin.roles.index", with(shell("roles", "Roles & permissions").await?, data)))
+    Ok(inertia::render("Roles/Index", data))
 }
 
 fn form_data(role: Option<&Role>, granted: &BTreeSet<String>, grants: &Grants, members: usize, fresh: &[String]) -> Value {
@@ -136,7 +136,7 @@ fn form_data(role: Option<&Role>, granted: &BTreeSet<String>, grants: &Grants, m
     })
 }
 
-pub async fn create(me: Authenticated<User>, Query(query): Query<CreateQuery>) -> laravel::Result<View> {
+pub async fn create(me: Authenticated<User>, Query(query): Query<CreateQuery>) -> laravel::Result<Page> {
     let grants = Grants::of(&me).await?;
     let mut granted = BTreeSet::new();
     if let Some(id) = query.from
@@ -145,10 +145,8 @@ pub async fn create(me: Authenticated<User>, Query(query): Query<CreateQuery>) -
         let held = Grants::of_role(&source).await?;
         granted = access::all().filter(|k| held.has(k)).map(str::to_owned).collect();
     }
-    let mut data = form_data(None, &granted, &grants, 0, &detection::sync().await?.new);
-    data["action"] = json!("/admin/roles");
-    data["method"] = json!("POST");
-    Ok(view("admin.roles.form", with(shell("roles", "New role").await?, data)))
+    let data = form_data(None, &granted, &grants, 0, &detection::sync().await?.new);
+    Ok(inertia::render("Roles/Form", data))
 }
 
 /// Unknown keys dropped; fails when asking for permissions the editor doesn't hold.
@@ -166,23 +164,22 @@ pub async fn store(me: Authenticated<User>, Valid(mut form): Valid<StoreRole>) -
     let role = create!(Role { ..form }).await?;
     role.sync_permissions(&keys).await?;
     detection::review(&keys).await?;
-    Ok(Redirect::to("/admin/roles").with("status", format!("Role \"{}\" was created", role.name)))
+    toast(format!("Role \"{}\" was created", role.name))?;
+    Ok(Redirect::to("/admin/roles"))
 }
 
 fn may_edit(me: &User, grants: &Grants, role: &Role) -> bool {
     grants.system || (!role.is_system && role.id != me.role_id)
 }
 
-pub async fn edit(me: Authenticated<User>, role: Role) -> laravel::Result<View> {
+pub async fn edit(me: Authenticated<User>, role: Role) -> laravel::Result<Page> {
     let grants = Grants::of(&me).await?;
     laravel::abort_unless(may_edit(&me, &grants, &role), 403)?;
     let held = Grants::of_role(&role).await?;
     let granted = access::all().filter(|k| held.has(k)).map(str::to_owned).collect();
     let count = User::query().filter(User::role_id.eq(role.id)).count().await?;
-    let mut data = form_data(Some(&role), &granted, &grants, count as usize, &detection::sync().await?.new);
-    data["action"] = json!(format!("/admin/roles/{}", role.id));
-    data["method"] = json!("PUT");
-    Ok(view("admin.roles.form", with(shell("roles", "Edit role").await?, data)))
+    let data = form_data(Some(&role), &granted, &grants, count as usize, &detection::sync().await?.new);
+    Ok(inertia::render("Roles/Form", data))
 }
 
 pub async fn update(me: Authenticated<User>, mut role: Role, Valid(mut form): Valid<UpdateRole>) -> laravel::Result<Redirect> {
@@ -195,24 +192,28 @@ pub async fn update(me: Authenticated<User>, mut role: Role, Valid(mut form): Va
         role.sync_permissions(&keys).await?;
         detection::review(&keys).await?;
     }
-    Ok(Redirect::to("/admin/roles").with("status", format!("Role \"{}\" was updated", role.name)))
+    toast(format!("Role \"{}\" was updated", role.name))?;
+    Ok(Redirect::to("/admin/roles"))
 }
 
 pub async fn destroy(me: Authenticated<User>, role: Role) -> laravel::Result<Redirect> {
     let grants = Grants::of(&me).await?;
     let back = Redirect::to("/admin/roles");
     if role.is_system {
-        return Ok(back.with("error", "The system role can't be deleted."));
+        toast_error("The system role can't be deleted.")?;
+        return Ok(back);
     }
     laravel::abort_unless(may_edit(&me, &grants, &role), 403)?;
     let count = User::query().filter(User::role_id.eq(role.id)).count().await?;
     if count > 0 {
         let noun = if count == 1 { "member" } else { "members" };
-        return Ok(back.with("error", format!("\"{}\" still has {count} {noun}. Move them to another role first.", role.name)));
+        toast_error(format!("\"{}\" still has {count} {noun}. Move them to another role first.", role.name))?;
+        return Ok(back);
     }
     let name = role.name.clone();
     role.delete().await?;
-    Ok(back.with("status", format!("Role \"{name}\" was deleted")))
+    toast(format!("Role \"{name}\" was deleted"))?;
+    Ok(back)
 }
 
 /// "Mark as reviewed": clears the new-permission notice and forgets keys whose routes are gone.
@@ -226,5 +227,6 @@ pub async fn review() -> laravel::Result<Redirect> {
         parts.push(format!("{} removed", found.stale.len()));
     }
     let message = if parts.is_empty() { "Nothing to review".to_owned() } else { format!("Permissions: {}", parts.join(", ")) };
-    Ok(Redirect::to("/admin/roles").with("status", message))
+    toast(message)?;
+    Ok(Redirect::to("/admin/roles"))
 }

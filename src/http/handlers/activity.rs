@@ -1,9 +1,7 @@
-use laravel::view::{View, view};
+use laravel::inertia::{self, Page};
 use serde_json::json;
 
-use super::{shell, with};
-
-pub async fn index() -> laravel::Result<View> {
+pub async fn index() -> Page {
     let data = json!({
         "events": [
             { "who": "Lena Park",   "initials": "LP", "action": "Published",  "target": "4 articles in “Release notes”", "ip": "10.0.4.21",  "when": "Dec 05, 2026 · 14:02", "tone": "green" },
@@ -15,5 +13,5 @@ pub async fn index() -> laravel::Result<View> {
             { "who": "Ava Moreno",  "initials": "AM", "action": "Suspended",  "target": "User Rita Okafor",              "ip": "10.0.1.5",   "when": "Dec 03, 2026 · 16:40", "tone": "red" },
         ],
     });
-    Ok(view("admin.activity", with(shell("activity", "Activity log").await?, data)))
+    inertia::render("Activity", data)
 }

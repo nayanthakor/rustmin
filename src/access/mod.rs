@@ -7,7 +7,7 @@
 //!
 //! - Protect routes: put them in `route.middleware(access::authorize).group(..)`.
 //! - Check in a handler: `Grants::of(&user).await?.has(access::USERS_DELETE)`.
-//! - Check in a view: `{% if can["users.delete"] %}` (shared by [`share`] on every admin page).
+//! - Check in a page: `auth.can["users.delete"]` (shared by `HandleInertiaRequests` with every page).
 
 pub mod detection;
 mod middleware;
@@ -17,7 +17,7 @@ use std::collections::BTreeSet;
 
 use serde_json::{Map, Value};
 
-pub use middleware::{authorize, share};
+pub use middleware::{active, authorize};
 pub use registry::{all, catalog, is_known};
 
 use crate::models::{Role, RolePermission, User};

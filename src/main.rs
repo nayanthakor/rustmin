@@ -5,6 +5,7 @@
 
 use std::process::ExitCode;
 
+use laravel::inertia;
 use laravel::model;
 use laravel::prelude::*;
 
@@ -29,6 +30,11 @@ fn main() -> ExitCode {
             auth.session::<model::Users<models::User>>();
             // Like seeders, `#[laravel::auth::page]` marks are auto-discovered only in `app`.
             auth.discover(env!("CARGO_CRATE_NAME"));
+        })
+        .with_middleware(|middleware, _| {
+            middleware.web(|web| {
+                web.append(inertia::middleware(http::middleware::HandleInertiaRequests));
+            });
         })
         .with_routing(|routing, _| {
             routing.web(routes::web);

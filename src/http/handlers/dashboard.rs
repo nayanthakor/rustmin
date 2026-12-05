@@ -1,20 +1,18 @@
-use laravel::view::{View, view};
+use laravel::inertia::{self, Page};
 use serde_json::{Value, json};
 
-use super::{shell, with};
-
 #[laravel::auth::page(home)]
-pub async fn index() -> laravel::Result<View> {
+pub async fn index() -> Page {
     let data = json!({
         "stats": [
             { "label": "Total revenue", "value": "$84,320", "delta": "18.2%", "up": true,  "icon": "dollar", "tone": "pink",
-              "spark": "32,40,36,48,44,58,54,66,62,74" },
+              "spark": [32,40,36,48,44,58,54,66,62,74] },
             { "label": "New users",     "value": "2,481",   "delta": "9.4%",  "up": true,  "icon": "users",  "tone": "violet",
-              "spark": "20,24,22,30,28,26,34,38,36,42" },
+              "spark": [20,24,22,30,28,26,34,38,36,42] },
             { "label": "Orders",        "value": "1,093",   "delta": "3.1%",  "up": false, "icon": "cart",   "tone": "orange",
-              "spark": "48,44,46,40,42,38,40,36,38,34" },
+              "spark": [48,44,46,40,42,38,40,36,38,34] },
             { "label": "Conversion",    "value": "3.86%",   "delta": "0.4 pt","up": true,  "icon": "chart",  "tone": "green",
-              "spark": "30,32,31,34,33,36,35,37,38,39" },
+              "spark": [30,32,31,34,33,36,35,37,38,39] },
         ],
         "revenue": revenue_chart(),
         "traffic": {
@@ -58,7 +56,7 @@ pub async fn index() -> laravel::Result<View> {
         ],
     });
 
-    Ok(view("admin.dashboard", with(shell("dashboard", "Dashboard").await?, data)))
+    inertia::render("Dashboard", data)
 }
 
 /// Revenue for three ranges, each with the current and the previous period.
