@@ -1,6 +1,7 @@
 {
   "name": "rustmin",
   "private": true,
+  "version": "1.0.0",
   "description": "Frontend of Rustmin, a Rust admin panel and dashboard starter kit: Inertia + React + TypeScript with a liquid glass theme",
   "keywords": [
     "admin-panel",

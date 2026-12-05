@@ -1,6 +1,6 @@
 [package]
 name = "rustmin"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2024"
 rust-version = "1.99"
 description = "Rust admin panel and dashboard starter kit: Laravel for Rust (Axum), Inertia + React + TypeScript, authentication and route-aware RBAC"

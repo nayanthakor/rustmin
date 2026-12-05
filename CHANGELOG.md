@@ -4,6 +4,8 @@ All notable changes to Rustmin are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-05
+
 ### Changed
 
 - The UI is now an Inertia app with React and TypeScript, bundled by Vite. Pages are React components in `resources/js/pages`; the MiniJinja templates and the standalone `rustmin.js` were removed.
@@ -20,3 +22,6 @@ All notable changes to Rustmin are listed here. The format follows [Keep a Chang
 ### Added
 
 - First release: admin panel on Laravel for Rust with session authentication, users, roles and route-detected permissions, escalation protection, a liquid glass theme in dark and light, and SQLite with demo seed data.
+
+[Unreleased]: https://github.com/nayanthakor/rustmin/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/nayanthakor/rustmin/releases/tag/v1.0.0
