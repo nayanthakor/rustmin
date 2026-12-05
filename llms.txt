@@ -1,0 +1,24 @@
+# Rustmin
+
+> Rustmin is a free, open-source admin panel and dashboard starter kit for Rust. It is built on Laravel for Rust (the laravel-rust crate, on Axum) with an Inertia + React + TypeScript frontend bundled by Vite. It includes session authentication, user management, role-based access control (RBAC) with permissions detected automatically from routes, and a liquid glass theme with dark and light modes. License: Apache-2.0.
+
+Key facts:
+
+- Backend: Rust (edition 2024, Rust 1.99+), laravel-rust 0.2, Axum. Databases: SQLite by default; PostgreSQL and MySQL supported.
+- Frontend: Inertia 3, React 19, TypeScript (strict), Vite. Pages are React components in resources/js/pages, rendered from Rust handlers with inertia::render. No separate JSON API.
+- RBAC: routes inside the access::authorize group become permissions automatically (GET /admin/reports -> reports.view). Roles are sets of permissions, edited in the UI. Checks run on the server; users can only grant permissions they hold.
+- Features: sign-in with "keep me signed in", users (search, filters, pagination, bulk delete, CSV export, validated forms), roles and permission matrix, 403/404/419 error pages, dashboard with charts, activity log, settings, UI component gallery.
+- Theme: one plain CSS file (rm- prefixed classes, CSS custom properties) plus dependency-free React components; liquid glass with refraction in Chromium; liquid, frost and off modes.
+- Quick start: cp .env.example .env; npm install; npm run build; cargo run -- key:generate; cargo run -- migrate --seed; cargo run (http://127.0.0.1:8080).
+
+## Docs
+
+- [README](https://github.com/nayanthakor/rustmin/blob/main/README.md): features, quick start, project structure, RBAC, customization, adding pages and CRUD modules, deployment, FAQ
+- [Theme reference](https://github.com/nayanthakor/rustmin/blob/main/docs/theme.md): React components, CSS classes, tokens, liquid glass engine, light mode
+- [Changelog](https://github.com/nayanthakor/rustmin/blob/main/CHANGELOG.md)
+
+## Optional
+
+- [Contributing](https://github.com/nayanthakor/rustmin/blob/main/CONTRIBUTING.md)
+- [Security policy](https://github.com/nayanthakor/rustmin/blob/main/SECURITY.md)
+- [Laravel for Rust](https://docs.rs/laravel-rust): the framework Rustmin is built on

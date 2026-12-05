@@ -1,6 +1,25 @@
 {
   "name": "rustmin",
   "private": true,
+  "description": "Frontend of Rustmin, a Rust admin panel and dashboard starter kit: Inertia + React + TypeScript with a liquid glass theme",
+  "keywords": [
+    "admin-panel",
+    "admin-dashboard",
+    "dashboard-template",
+    "rust",
+    "inertiajs",
+    "react",
+    "typescript",
+    "rbac",
+    "glassmorphism",
+    "boilerplate"
+  ],
+  "homepage": "https://github.com/nayanthakor/rustmin#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nayanthakor/rustmin.git"
+  },
+  "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

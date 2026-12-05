@@ -1,8 +1,14 @@
 <div align="center">
 
-# Rustmin
+# Rustmin: Rust admin panel and dashboard starter kit
 
-**An open-source admin panel boilerplate for [Laravel for Rust](https://docs.rs/laravel-rust), with an Inertia + React frontend, a liquid glass theme, real authentication and route-aware role-based access control.**
+**Rustmin is a free, open-source admin panel boilerplate for Rust. It is built on [Laravel for Rust](https://docs.rs/laravel-rust) (Axum) with an Inertia + React + TypeScript frontend, and ships with authentication, user management, role-based access control (RBAC) with permissions detected from your routes, and a liquid glass dark/light theme.**
+
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
+[![Rust 1.99+](https://img.shields.io/badge/rust-1.99%2B-orange?logo=rust)](https://www.rust-lang.org)
+[![React 19](https://img.shields.io/badge/react-19-61dafb?logo=react&logoColor=white)](https://react.dev)
+[![Inertia](https://img.shields.io/badge/inertia-3-9553e9)](https://inertiajs.com)
+[![TypeScript](https://img.shields.io/badge/typescript-strict-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 
 Rust · Axum · Inertia · React · TypeScript · Vite · SQLite / PostgreSQL / MySQL
 
@@ -25,6 +31,7 @@ Rust · Axum · Inertia · React · TypeScript · Vite · SQLite / PostgreSQL / 
   - [Branding](#branding) · [Colours and tokens](#colours-and-tokens) · [Dark and light mode](#dark-and-light-mode) · [Liquid glass](#liquid-glass) · [Navigation](#navigation) · [Adding a page](#adding-a-page) · [Adding a CRUD module](#adding-a-crud-module) · [Database](#database) · [Configuration](#configuration)
 - [Theme reference](#theme-reference)
 - [Deployment](#deployment)
+- [FAQ](#faq)
 - [Roadmap](#roadmap)
 - [Contributing](#contributing)
 - [License](#license)
@@ -486,6 +493,47 @@ Then run the migrations and start the server:
 
 Put it behind a reverse proxy that terminates TLS (nginx, Caddy or a load balancer). Change the demo accounts, or don't seed them, before going live.
 
+## FAQ
+
+### What is Rustmin?
+
+Rustmin is an open-source starter kit for building admin panels, back offices and internal dashboards in Rust. You clone it, rename it, and add your own pages; sign-in, users, roles, permissions, layout and theme are already done.
+
+### Is there an admin dashboard template for Rust?
+
+Yes. Rustmin gives a Rust web app a complete admin dashboard: a sidebar layout, stat cards, charts, tables, forms, modals and toasts, in dark and light mode. The backend is Rust (Laravel for Rust on Axum), and the pages are React components rendered through Inertia, so there is no separate JSON API to write.
+
+### How do I add role-based access control (RBAC) to a Rust web app?
+
+In Rustmin, put routes inside the `access::authorize` group in `src/routes/web.rs`. Every route in that group becomes a permission automatically (for example `GET /admin/reports` becomes `reports.view`), shows up in the role editor, and is checked on every request. Administrators then grant permissions to roles in the UI. See [Access control (RBAC)](#access-control-rbac).
+
+### Which databases does Rustmin support?
+
+SQLite works out of the box, with no setup. PostgreSQL and MySQL are supported through laravel-rust's database features; see [Database](#database).
+
+### Can I use Vue or Svelte instead of React?
+
+Not out of the box. The pages and components are written in React. Inertia also supports Vue and Svelte, so the Rust side would stay the same, but the components in `resources/js` would need to be ported.
+
+### How is Rustmin different from AdminLTE, Filament or react-admin?
+
+| | Rustmin | AdminLTE | Filament | react-admin |
+|---|---|---|---|---|
+| Backend included | Rust (Axum) | No (HTML template) | PHP (Laravel) | No (needs your API) |
+| Frontend | React + Inertia | Bootstrap + jQuery | Livewire | React |
+| Auth and RBAC included | Yes, permissions from routes | No | Yes, via plugins | No |
+| Language you write | Rust + TypeScript | Any | PHP | TypeScript |
+
+Pick Rustmin if you want your admin panel's backend in Rust.
+
+### Is Rustmin free for commercial use?
+
+Yes. Rustmin is licensed under Apache 2.0, so you can use it in commercial and closed-source projects.
+
+### Is Rustmin production ready?
+
+The core (sessions, CSRF protection, server-side permission checks, escalation protection) is in place. Before going live, add the items still on the [roadmap](#roadmap) that your app needs, such as password reset, login rate limiting and two-factor authentication.
+
 ## Roadmap
 
 - Audit trail of user and role changes, shown in the Activity log
@@ -497,10 +545,7 @@ Ideas and pull requests are welcome.
 
 ## Contributing
 
-1. Fork the repository and create a branch.
-2. Run `cargo clippy --all-targets` and `cargo test` before you open a pull request.
-3. Also run `npm run typecheck`. Keep the theme free of UI libraries, and document new components in `docs/theme.md`.
-4. For UI changes, include screenshots in both dark and light modes.
+Pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and the checks to run, [CHANGELOG.md](CHANGELOG.md) for what's changed, and [SECURITY.md](SECURITY.md) to report a vulnerability privately.
 
 ## License
 

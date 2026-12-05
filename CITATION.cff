@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use Rustmin in your work, please cite it using these metadata."
+title: "Rustmin: Rust admin panel and dashboard starter kit"
+type: software
+authors:
+  - alias: nayanthakor
+repository-code: "https://github.com/nayanthakor/rustmin"
+url: "https://github.com/nayanthakor/rustmin"
+abstract: >-
+  Rustmin is an open-source admin panel boilerplate for Rust, built on
+  Laravel for Rust (Axum) with an Inertia + React + TypeScript frontend.
+  It includes authentication, user management, role-based access control
+  with permissions detected from routes, and a liquid glass dark/light theme.
+keywords:
+  - rust
+  - admin panel
+  - admin dashboard
+  - dashboard template
+  - inertia
+  - react
+  - typescript
+  - rbac
+  - axum
+  - boilerplate
+license: Apache-2.0

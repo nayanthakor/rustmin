@@ -3,12 +3,14 @@ name = "rustmin"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.99"
-description = "Admin panel boilerplate for Laravel for Rust: liquid glass theme, authentication and route-aware RBAC"
+description = "Rust admin panel and dashboard starter kit: Laravel for Rust (Axum), Inertia + React + TypeScript, authentication and route-aware RBAC"
 license = "Apache-2.0"
 repository = "https://github.com/nayanthakor/rustmin"
+homepage = "https://github.com/nayanthakor/rustmin"
+documentation = "https://github.com/nayanthakor/rustmin#readme"
 readme = "README.md"
-keywords = ["admin", "dashboard", "laravel", "rbac", "boilerplate"]
-categories = ["web-programming"]
+keywords = ["admin-panel", "dashboard", "rbac", "inertia", "boilerplate"]
+categories = ["web-programming", "web-programming::http-server"]
 publish = false
 
 [dependencies]
