@@ -4,6 +4,14 @@ All notable changes to Rustmin are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- Code of conduct, accessibility statement, issue templates and a pull request template.
+
+### Fixed
+
+- The README and `llms.txt` now say permissions are named after each route's handler, not its URL.
+
 ## [1.0.0] - 2026-12-05
 
 ### Changed

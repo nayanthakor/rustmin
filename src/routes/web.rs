@@ -6,7 +6,7 @@ use crate::http::handlers::{activity, auth, dashboard, pages, roles, settings, u
 
 /// Web routes. Files in `public/` (the theme assets) are served before these are matched.
 ///
-/// Admin routes need a signed-in, active user (`Authenticate` + `access::share`). Routes inside
+/// Admin routes need a signed-in, active user (`Authenticate` + `access::active`). Routes inside
 /// the `access::authorize` group also need the permission derived from their handler, for
 /// example `users::index` -> `users.view`, `users::export` -> `users.export`. New routes there are
 /// detected at startup and show up in the role editor; see `src/access/registry.rs`.
@@ -18,7 +18,7 @@ pub fn web(route: &mut Router) {
 
     route.redirect("/", "/admin");
 
-    // Nested so `Authenticate` (guests -> /login) always runs before `access::share`.
+    // Nested so `Authenticate` (guests -> /login) always runs before `access::active`.
     route.middleware(Authenticate).group(|route| route.middleware(access::active).group(|route| {
         // Any signed-in user.
         route.post("/logout", auth::logout);

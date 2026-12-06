@@ -6,7 +6,6 @@ rust-version = "1.99"
 description = "Rust admin panel and dashboard starter kit: Laravel for Rust (Axum), Inertia + React + TypeScript, authentication and route-aware RBAC"
 license = "Apache-2.0"
 repository = "https://github.com/nayanthakor/rustmin"
-homepage = "https://github.com/nayanthakor/rustmin"
 documentation = "https://github.com/nayanthakor/rustmin#readme"
 readme = "README.md"
 keywords = ["admin-panel", "dashboard", "rbac", "inertia", "boilerplate"]

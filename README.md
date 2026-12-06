@@ -505,7 +505,7 @@ Yes. Rustmin gives a Rust web app a complete admin dashboard: a sidebar layout, 
 
 ### How do I add role-based access control (RBAC) to a Rust web app?
 
-In Rustmin, put routes inside the `access::authorize` group in `src/routes/web.rs`. Every route in that group becomes a permission automatically (for example `GET /admin/reports` becomes `reports.view`), shows up in the role editor, and is checked on every request. Administrators then grant permissions to roles in the UI. See [Access control (RBAC)](#access-control-rbac).
+In Rustmin, put routes inside the `access::authorize` group in `src/routes/web.rs`. Every route in that group becomes a permission automatically named after its handler (for example a route handled by `reports::index` needs `reports.view`, and `reports::export` needs `reports.export`), shows up in the role editor, and is checked on every request. Administrators then grant permissions to roles in the UI. See [Access control (RBAC)](#access-control-rbac).
 
 ### Which databases does Rustmin support?
 
@@ -545,7 +545,7 @@ Ideas and pull requests are welcome.
 
 ## Contributing
 
-Pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and the checks to run, [CHANGELOG.md](CHANGELOG.md) for what's changed, and [SECURITY.md](SECURITY.md) to report a vulnerability privately.
+Pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and the checks to run, [CHANGELOG.md](CHANGELOG.md) for what's changed, and [SECURITY.md](SECURITY.md) to report a vulnerability privately. Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md), and [ACCESSIBILITY.md](ACCESSIBILITY.md) describes our accessibility commitment and known limitations.
 
 ## License
 

@@ -6,7 +6,7 @@ Key facts:
 
 - Backend: Rust (edition 2024, Rust 1.99+), laravel-rust 0.2, Axum. Databases: SQLite by default; PostgreSQL and MySQL supported.
 - Frontend: Inertia 3, React 19, TypeScript (strict), Vite. Pages are React components in resources/js/pages, rendered from Rust handlers with inertia::render. No separate JSON API.
-- RBAC: routes inside the access::authorize group become permissions automatically (GET /admin/reports -> reports.view). Roles are sets of permissions, edited in the UI. Checks run on the server; users can only grant permissions they hold.
+- RBAC: routes inside the access::authorize group become permissions automatically, named after the route's handler (reports::index -> reports.view, reports::export -> reports.export). Roles are sets of permissions, edited in the UI. Checks run on the server; users can only grant permissions they hold.
 - Features: sign-in with "keep me signed in", users (search, filters, pagination, bulk delete, CSV export, validated forms), roles and permission matrix, 403/404/419 error pages, dashboard with charts, activity log, settings, UI component gallery.
 - Theme: one plain CSS file (rm- prefixed classes, CSS custom properties) plus dependency-free React components; liquid glass with refraction in Chromium; liquid, frost and off modes.
 - Quick start: cp .env.example .env; npm install; npm run build; cargo run -- key:generate; cargo run -- migrate --seed; cargo run (http://127.0.0.1:8080).
